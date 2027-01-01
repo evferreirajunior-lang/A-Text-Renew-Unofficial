@@ -1,6 +1,6 @@
-/bin/
+/bin/*
+!/bin/ini/
 /obj/
-/src/arte/
 /laboratorio/
 /documentacao/
 /.vs/
@@ -19,3 +19,4 @@
 *.bak
 *.log
 *.user
+!/bin/ini/*.ini*

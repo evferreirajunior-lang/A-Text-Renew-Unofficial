@@ -2,3 +2,5 @@
 *.tsv -text
 *.ps1 -text
 *.md text eol=lf
+src/arte/* binary
+bin/ini/* -text
