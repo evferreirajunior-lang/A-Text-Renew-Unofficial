@@ -4,3 +4,4 @@
 *.md text eol=lf
 src/arte/* binary
 bin/ini/* -text
+bin/Lang/*.lang -text

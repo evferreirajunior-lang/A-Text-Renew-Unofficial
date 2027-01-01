@@ -1,5 +1,7 @@
 /bin/*
 !/bin/ini/
+!/bin/Lang/
+/bin/language.cfg
 /obj/
 /laboratorio/
 /documentacao/
@@ -19,4 +21,6 @@
 *.bak
 *.log
 *.user
-!/bin/ini/*.ini*
+!/bin/ini/
+!/bin/Lang/
+/bin/language.cfg*.ini*
