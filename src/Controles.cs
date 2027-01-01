@@ -128,6 +128,9 @@ namespace AdvanceText {
         if(Width==353)return "okmenu";
         if(Width==785)return "okcolor";
       }
+      // O tema possui Check e CheckDown, mas não CheckOff.
+      // Durante a consulta usar o desenho desabilitado do próprio botão.
+      if(!Enabled && Text=="&Check")return null;
       if(!faces.TryGetValue(Text,out key))return null;
       return Enabled?key:key+"off";
     }

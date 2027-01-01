@@ -397,19 +397,20 @@ namespace AdvanceText {
       ActiveControl=Btn("&OK",8,384,425,25,Close);
     }
   }
-  sealed class UpdateDialog : Legacy {
-    internal UpdateDialog():base("Scizz-Soft | Live-Update",495,318,FormBorderStyle.FixedDialog){
+  sealed partial class UpdateDialog : Legacy {
+    internal UpdateDialog():base("A-Text Renew Unofficial | Live-Update",495,318,FormBorderStyle.FixedDialog){
       Paint+=(s,e)=>{e.Graphics.DrawLine(Pens.White,0,58,495,58);foreach(int x in new[]{1,94}){int end=x==1?7:494;e.Graphics.DrawLine(SystemPens.ControlDark,x,279,end,279);e.Graphics.DrawLine(Pens.White,x==1?0:x,280,end,280);}};
       Icon=Art.Small;
       Pic("live.png",0,0);
-      Lab("Welcome to the Scizz-Soft Live-Update Wizard. This Wizard will help you to keep your Scizz-Soft products Up-to-date.",21,67,421,36);
-      Lab("Once you click the Check Button, we will check if there is an updated Version of Advance-Text available.",21,115,421,36);
+      Lab("Check GitHub for the latest stable release of A-Text Renew Unofficial.",21,67,449,36);
+      Lab("If a new version is available, you can save its ZIP file. Your editor and INI files will stay unchanged.",21,115,449,36);
       var group=Frame("Update Check",24,168,449,89);
-      Add(new ProgressBar(),8,16,433,25,group);
-      Lab("Downloaded: 0 / 0 Bytes.",13,42,285,16,ContentAlignment.MiddleLeft,Art.Slate,group);
-      Label state=Lab("Ready.",13,62,285,16,ContentAlignment.MiddleLeft,null,group);state.Font=new Font(Art.Tahoma,FontStyle.Bold);
-      // A interface é local. Não contata o servidor HTTP de 2006.
-      Btn("&Check",392,224,73,25,()=>{state.Text="Update disabled.";Msg("The update feature has been disabled by the author. Please try again later.","Update disabled.");}).BringToFront();
+      bar=Add(new ProgressBar(),8,16,433,25,group);
+      counter=Lab("Installed version "+GitHubUpdates.Current.ToString(3),13,42,330,16,ContentAlignment.MiddleLeft,Art.Slate,group);
+      status=Lab("Ready.",13,62,330,16,ContentAlignment.MiddleLeft,null,group);
+      status.Font=new Font(Art.Tahoma,FontStyle.Bold);
+      check=Btn("&Check",392,224,73,25,Check);
+      check.BringToFront();
       Lab("Thanks to Filb",15,271,110,16,ContentAlignment.MiddleLeft,Art.Slate);
       ActiveControl=Btn("&Cancel",400,288,89,25,Close);
     }
