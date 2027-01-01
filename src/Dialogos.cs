@@ -136,8 +136,8 @@ namespace AdvanceText {
       found=rom.Search(term.Text,start,beginning.Checked,jp.Checked);
       resume.Enabled=write.Visible=found!=null;
       preview.Text=found==null?"":found.Text;
-      status.Text=found==null?"Result: Text could not be found!":
-        (again?"Result: Found at Offset ":"Result: Text found at Offset ")+found.Offset+" (Decimal)!";
+      status.Text=found==null?L.T("Result: Text could not be found!"):
+        L.F(again?"Result: Found at Offset {0} (Decimal)!":"Result: Text found at Offset {0} (Decimal)!",found.Offset);
       // O clique dá foco ao botão. A ativação dirigida por Espaço mantém o foco anterior.
     }
   }
@@ -311,7 +311,7 @@ namespace AdvanceText {
         offset=IndexSnapshot.Parse(entry);
       }
       int pos=rom.Script(fromText.Checked?text.Text:null,offset,out target,address.Text);
-      Msg("Saved script to offset "+pos.ToString("X")+"(Hex).\r\nUse this offset in the 'Script' box of your Map-Editor in order to use the script.");
+      Msg(L.F("Saved script to offset {0}(Hex).\r\nUse this offset in the 'Script' box of your Map-Editor in order to use the script.",pos.ToString("X")));
       // O editor de texto deve apontar à mensagem, nunca às instruções.
       if(add.Checked)main.AddOffset(target,false,this);
       Close();
@@ -338,6 +338,25 @@ namespace AdvanceText {
         new Rectangle(104,120,105,17), new Rectangle(104,144,73,17),
         new Rectangle(104,160,217,17), new Rectangle(104,184,81,17)
       };
+      if(L.Current==L.Portuguese){
+        string[] labels={"Player name","Rival name","TEAM 1 name","TEAM 2 name","Word: POKéBLOCK",
+                         "Translating","Colors (Fire-Red/Leaf-Green/Emerald only)","Hex character"};
+        int[] y={48,65,82,99,116,143,160,186};
+        for(int i=0;i<items.Length;i++)items[i]=new Rectangle(104,y[i],229,17);
+        pic.Paint+=(s,e)=>{
+          using(var font=new Font("Microsoft Sans Serif",8.25f)){
+            Action<string,Rectangle,bool> draw=(key,rect,selected)=>{
+              e.Graphics.FillRectangle(selected?SystemBrushes.Highlight:Brushes.White,rect);
+              TextRenderer.DrawText(e.Graphics,L.T(key),font,rect,selected?SystemColors.HighlightText:Color.Black,
+                TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+            };
+            draw("Copy",new Rectangle(20,6,70,17),false);
+            draw("Paste",new Rectangle(20,23,70,17),false);
+            draw("Insert",new Rectangle(20,50,60,17),true);
+            for(int i=0;i<items.Length;i++)draw(labels[i],new Rectangle(105,y[i],219,17),false);
+          }
+        };
+      }
       Func<Point,int> hit=p=>Array.FindLastIndex(items,r=>r.Contains(p));
       pic.MouseMove+=(s,e)=>pic.Cursor=hit(e.Location)>=0?Cursors.Hand:Cursors.Default;
       pic.MouseClick+=(s,e)=>{
@@ -376,7 +395,7 @@ namespace AdvanceText {
       Label name=Lab("Crawdaunt",13,150,145,16,ContentAlignment.MiddleCenter,null,frame);
       name.Font=new Font(Art.Tahoma,FontStyle.Underline);
       Action<string,int,bool> center=(str,y,under)=>{
-        var label=Lab(str,(str=="Version: 3.2.0"||str=="Special Thanx:"||str=="Filb")?169:170,y,207,16,ContentAlignment.MiddleCenter,under?Color.Black:Color.DimGray,frame);
+        var label=Lab(str,(str=="Version: 3.2.1"||str=="Special Thanx:"||str=="Filb")?169:170,y,207,16,ContentAlignment.MiddleCenter,under?Color.Black:Color.DimGray,frame);
         if(under)label.Font=name.Font;
         if(str=="Scizz"||str=="Filb"){
           string url=str=="Scizz"?"http://www.scizz.com":"http://www.filb.de";
@@ -384,7 +403,7 @@ namespace AdvanceText {
           label.Click+=(s,e)=>Try(()=>System.Diagnostics.Process.Start(url));
         }
       };
-      center("Version: 3.2.0",14,true);center("Build: 0",30,true);center("Programmed by:",62,false);center("Scizz",86,true);
+      center("Version: 3.2.1",14,true);center("Build: 0",30,true);center("Programmed by:",62,false);center("Scizz",86,true);
       center("Special Thanx:",118,false);center("Filb",142,true);
       Lab("Interdpth",169,158,207,16,ContentAlignment.MiddleCenter,null,frame);
       center("Greetz: (alphabetical order)",190,false);
@@ -403,10 +422,10 @@ namespace AdvanceText {
       Icon=Art.Small;
       Pic("live.png",0,0);
       Lab("Check GitHub for the latest stable release of A-Text Renew Unofficial.",21,67,449,36);
-      Lab("If a new version is available, you can save its ZIP file. Your editor and INI files will stay unchanged.",21,115,449,36);
+      Lab("After confirmation, the editor will update and restart. Your ROM and INI files will stay unchanged.",21,115,449,36);
       var group=Frame("Update Check",24,168,449,89);
       bar=Add(new ProgressBar(),8,16,433,25,group);
-      counter=Lab("Installed version "+GitHubUpdates.Current.ToString(3),13,42,330,16,ContentAlignment.MiddleLeft,Art.Slate,group);
+      counter=Lab(L.F("Installed version {0}",GitHubUpdates.Current.ToString(3)),13,42,330,16,ContentAlignment.MiddleLeft,Art.Slate,group);
       status=Lab("Ready.",13,62,330,16,ContentAlignment.MiddleLeft,null,group);
       status.Font=new Font(Art.Tahoma,FontStyle.Bold);
       check=Btn("&Check",392,224,73,25,Check);

@@ -34,6 +34,7 @@ namespace AdvanceText {
     bool failedRead;
     int length;
     bool busy;
+    string displayedText="";
     internal MainForm():base("Advance-Text",670,459,FormBorderStyle.None) {
       Microsoft.VisualBasic.VBMath.Randomize();
       ShowInTaskbar=true;MinimizeBox=true;BackColor=Color.White;BackgroundImage=Art.ImageOf("fundo.jpg");
@@ -44,10 +45,17 @@ namespace AdvanceText {
       exitButton=Btn("&Exit",8,168,137,49,Close,Art.ImageOf("sair.bmp"));
       find=Btn("&Search",8,232,137,49,()=>ShowChild(new SearchDialog(this)),Art.ImageOf("buscar.bmp"));
       find.Enabled=false;
-      tools.MenuItems.Add("Live-Update",(s,e)=>ShowChild(new UpdateDialog()));
+      tools.MenuItems.Add("Live-Update",(s,e)=>LiveUpdate());
       var script=tools.MenuItems.Add("Insert Dialog-Script",(s,e)=>ShowChild(new ScriptDialog(this,rom)));
       tools.Popup+=(s,e)=>script.Enabled=rom!=null;
-      menuButton=Btn("&Tools",8,296,137,49,()=>tools.Show(this,new Point(133,296)),Art.ImageOf("tools.gif"));
+      tools.MenuItems.Add("-");
+      var languages=tools.MenuItems.Add("Language");
+      var pt=languages.MenuItems.Add("Português (Brasil)",(s,e)=>ChooseLanguage(L.Portuguese));
+      var en=languages.MenuItems.Add("English (US)",(s,e)=>ChooseLanguage(L.English));
+      pt.RadioCheck=en.RadioCheck=true;
+      languages.Popup+=(s,e)=>{pt.Checked=L.Current==L.Portuguese;en.Checked=L.Current==L.English;};
+      RememberMenu(tools);
+      menuButton=Btn("&Config",8,296,137,49,()=>tools.Show(this,new Point(133,296)),Art.ImageOf("tools.gif"));
       about=Btn("&About",8,360,137,49,()=>ShowChild(new AboutDialog()),Art.ImageOf("sobre.gif"));
       var title=Lab("Welcome to Advance-Text",165,79,474,37,ContentAlignment.MiddleCenter);
       title.Font=new Font("Verdana",21.5f,FontStyle.Bold);title.MouseDown+=Drag;
@@ -114,10 +122,53 @@ namespace AdvanceText {
         if(e.X>=619 && e.X<640)WindowState=FormWindowState.Minimized;
       };
       MouseMove+=(s,e)=>Cursor=(e.X>=619 && e.Y<30)?Cursors.Hand:Cursors.Default;
-      Shown+=(s,e)=>{
-        foreach(var b in new[]{openButton,exitButton,find,menuButton,about,save})b.InitialIndicators();
-      };
-      Shown+=(s,e)=>{var area=Screen.FromControl(this).Bounds;Location=new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);};
+    }
+    // O posicionamento do VB6 usa os limites da tela inteira. CenterScreen usa a
+    // área útil. Ajustar antes de exibir evita o salto pela altura da barra.
+    internal Func<bool> ConfirmStart;
+    bool cloaked;
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
+    bool Cloak(bool hide){
+      int value=hide?1:0;
+      try{return DwmSetWindowAttribute(Handle,13,ref value,4)==0;}
+      catch(DllNotFoundException){return false;}
+      catch(EntryPointNotFoundException){return false;}
+    }
+    protected override void OnLoad(EventArgs e){
+      base.OnLoad(e);
+      var area=Screen.FromControl(this).Bounds;
+      Location=new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);
+      cloaked=Cloak(true);
+      if(!cloaked)Opacity=0;
+    }
+    protected override void OnShown(EventArgs e){
+      base.OnShown(e);
+      foreach(var b in new[]{openButton,exitButton,find,menuButton,about,save})b.InitialIndicators();
+      Refresh();
+      if(ConfirmStart!=null && !ConfirmStart()){Close();return;}
+      ConfirmStart=null;
+      if(cloaked){
+        if(!Cloak(false)){Hide();Show();}
+        cloaked=false;
+      }else Opacity=1;
+    }
+    internal bool PendingText {get{return editor.Text!=displayedText || (special.Enabled && special.Checked);}}
+    void ChooseLanguage(string code){
+      try{
+        L.Select(code);
+      }catch(Exception err){
+        if(!(err is IOException || err is UnauthorizedAccessException || err is InvalidDataException || err is System.Text.DecoderFallbackException))throw;
+        Msg(L.T("Could not change the language. Check the Lang folder and write access.")+"\r\n"+L.T(err.Message),"Config",MessageBoxIcon.Warning);
+        return;
+      }
+      ApplyLanguage();
+      Count();
+    }
+    void LiveUpdate(){
+      var dialog=new UpdateDialog();
+      ShowChild(dialog);
+      if(dialog.Restarted)Close();
     }
     protected override void OnPaint(PaintEventArgs e){
       base.OnPaint(e);
@@ -160,6 +211,7 @@ namespace AdvanceText {
         }else{about.Focus();about.PerformClick();}
         return true;
       }
+      if(key==(Keys.Alt|Keys.C)){menuButton.Focus();menuButton.PerformClick();return true;}
       if(key==(Keys.Alt|Keys.T) || key==(Keys.Alt|Keys.S) || key==(Keys.Alt|Keys.O)){
         XP target=key==(Keys.Alt|Keys.T)?menuButton:key==(Keys.Alt|Keys.S)?find:openButton;
         if(target.Enabled){target.Focus();target.PerformClick();}
@@ -195,7 +247,7 @@ namespace AdvanceText {
     internal Rom ActiveRom {get{return rom;}}
     void Open(){OpenWithOwner(this);}
     void OpenWithOwner(Form owner){
-      using(var d=new OpenFileDialog{Title="Open a Pokémon ROM...",Filter="GameBoy Advance ROMs (*.gba;*.agb;*.bin)|*.agb;*.gba;*.bin|All files (*.*)|*.*"}){
+      using(var d=new OpenFileDialog{Title=L.T("Open a Pokémon ROM..."),Filter=L.T("GameBoy Advance ROMs")+" (*.gba;*.agb;*.bin)|*.agb;*.gba;*.bin|"+L.T("All files")+" (*.*)|*.*"}){
         if(d.ShowDialog(owner)!=DialogResult.OK)return;
         var r=new Rom(d.FileName,dir);
         if(!File.Exists(r.IndexPath)){
@@ -211,7 +263,7 @@ namespace AdvanceText {
       }
     }
     void ClearEntry(){
-      current=null;failedRead=false;offset.Text="";length=0;editor.Clear();Count();
+      current=null;failedRead=false;offset.Text="";length=0;editor.Clear();displayedText="";Count();
       save.Enabled=eu.Enabled=jp.Enabled=special.Enabled=false;
     }
     internal void Reload(bool added=false,List<Section> groups=null){
@@ -252,7 +304,7 @@ namespace AdvanceText {
         failedRead=false;
         special.Checked=false;
         length=text.Length;
-        editor.Text=text.Text;
+        editor.Text=text.Text;displayedText=editor.Text;
         eu.Enabled=jp.Enabled=special.Enabled=true;save.Enabled=eu.Checked;Count();
       }finally{busy=false;}
     }
@@ -265,11 +317,11 @@ namespace AdvanceText {
       int n;
       try{n=EditedBytes().Length;}
       catch(InvalidOperationException){
-        remaining.Text="Invalid character or control code.";
+        remaining.Text=L.T("Invalid character or control code.");
         return;
       }
       remaining.Left=n<=length?361:360;
-      remaining.Text=n<=length?(length-n)+" Characters left until repoint.":n+" Characters to repoint.";
+      remaining.Text=n<=length?L.F("{0} Characters left until repoint.",length-n):L.F("{0} Characters to repoint.",n);
     }
     bool CanSave(){
       return rom!=null && current!=null && !failedRead && eu.Checked &&
@@ -306,8 +358,10 @@ namespace AdvanceText {
     }
   }
   static class Program {
-    [STAThread] static void Main(){
+    [STAThread] static void Main(string[] args){
       Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+      L.Start();
+      if(LiveInstall.StartUpdated(args))return;
       using(var form=new MainForm()){
         form.FirstRun();Application.Run(form);
       }

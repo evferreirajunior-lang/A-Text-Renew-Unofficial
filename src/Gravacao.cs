@@ -95,7 +95,8 @@ namespace AdvanceText {
 
   internal sealed partial class Rom {
     const int Header=0xC0, MaxSize=0x2000000;
-    byte FreeByte {get{return Code=="BPEE"?(byte)0:(byte)255;}}
+    // 00 é um espaço na tabela de texto. Nunca é preenchimento livre.
+    const byte FreeByte=0xFF;
     IndexSnapshot selection;
     OffsetEntry shown;
     static InvalidOperationException Changed(){

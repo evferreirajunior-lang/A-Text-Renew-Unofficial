@@ -23,12 +23,12 @@ namespace AdvanceText {
         int extra=symbol==0xFD?(id==255?-1:0):Args(id);
         if(extra>=0 && extra<=end-at-2)return 2+extra;
       }
-      if(strict)throw new InvalidOperationException("Unknown or incomplete control at byte "+(at+1)+".");
+      if(strict)throw new InvalidOperationException(L.F("Unknown or incomplete control at byte {0}.",at+1));
       return 1;
     }
     internal static void ValidateCodes(byte[] bytes,bool early){
       for(int i=0;i<bytes.Length;){
-        if(bytes[i]==255)throw new InvalidOperationException("Embedded FF terminator at byte "+(i+1)+".");
+        if(bytes[i]==255)throw new InvalidOperationException(L.F("Embedded FF terminator at byte {0}.",i+1));
         int width=Width(bytes,i,bytes.Length,true);
         if(early && bytes[i]==252 && bytes[i+1]>22)
           throw new InvalidOperationException("Unsupported text control for this ROM.");

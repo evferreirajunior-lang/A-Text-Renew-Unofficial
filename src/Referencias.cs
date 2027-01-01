@@ -8,8 +8,8 @@ namespace AdvanceText {
       int n=Data[position] | (Data[position+1]<<8) | (Data[position+2]<<16) | ((Data[position+3]&1)<<24);
       return n>=Header && n<Data.Length?n:-1;
     }
-    // Sequência fixa nas duas variantes de Add Script. Inclui o 00 final,
-    // que em Emerald também é o padrão usado pelo alocador.
+    // Sequência fixa nas duas variantes de Add Script. O 00 final pertence
+    // ao comando e não pode ser reaproveitado como espaço livre.
     bool IsDialog(int pos){
       return pos>=Header && pos<=Data.Length-13 &&
              Data[pos]==0x6A && Data[pos+1]==0x5A && Data[pos+2]==15 && Data[pos+3]==0 &&
@@ -155,7 +155,6 @@ namespace AdvanceText {
       internal References(Rom rom,int old,int length){
         byte[] data=rom.Data;
         Taken=new BitArray(data.Length);
-        var referencedZeros=rom.FreeByte==0?new BitArray(data.Length):null;
         int direct=0,last=-4;
         for(int hi=Header+3;hi<data.Length;hi++){
           if((data[hi]&0xFE)!=8)continue;
@@ -169,7 +168,6 @@ namespace AdvanceText {
           if(length>=0 && target>old && target<=old+length && !Intersects(ptr,4,old,length+1) && !rom.ThumbLoad(ptr))
             Interior=true;
           Taken[target]=true;
-          if(referencedZeros!=null && data[target]==0)referencedZeros[target]=true;
           int start=ptr,end=ptr+4;
           if(rom.IsDialog(ptr-4)){
             start=ptr-4;end=start+13;
@@ -184,13 +182,6 @@ namespace AdvanceText {
         }
         // Exigir duas referências independentes ao início da seleção.
         if(prefixOnly && direct<2)Interior=true;
-        if(referencedZeros!=null){
-          bool skip=false;
-          for(int j=Header;j<data.Length;j++){
-            if(data[j]!=0)skip=false;
-            else if(skip || referencedZeros[j]){Taken[j]=true;skip=true;}
-          }
-        }
       }
     }
   }

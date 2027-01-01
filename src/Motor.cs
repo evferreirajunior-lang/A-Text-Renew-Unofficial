@@ -1,4 +1,4 @@
-// Reconstrução comportamental de Advance-Text 3.2.0. Não executa o binário VB6.
+// Reconstrução comportamental de Advance-Text 3.2.1. Não executa o binário VB6.
 using System;
 using System.IO;
 using System.Text;
@@ -115,7 +115,7 @@ namespace AdvanceText {
           }else {v=(byte)(special||!line?254:250);line=true;}
         } else if(x=='\\' && i+1<text.Length && (text[i+1]=='c'||text[i+1]=='v')){
           if(strict && (i+8>text.Length || text.Substring(i+2,3)!="[&H" || text[i+7]!=']'))
-            throw new InvalidOperationException("Missing control code at position "+(i+1)+".");
+            throw new InvalidOperationException(L.F("Missing control code at position {0}.",i+1));
           v=(byte)(text[++i]=='c'?252:253);
         } else if(x=='['){
           bool known=false;
@@ -124,10 +124,10 @@ namespace AdvanceText {
             string token=text.Substring(i,j-i+1);
             if(single.TryGetValue(token,out v) || (token.Length==6 && token.StartsWith("[&H",StringComparison.Ordinal) && byte.TryParse(token.Substring(3,2),NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out v))){i=j;known=true;}
           }
-          if(strict && !known)throw new InvalidOperationException("Invalid control code at position "+(i+1)+".");
+          if(strict && !known)throw new InvalidOperationException(L.F("Invalid control code at position {0}.",i+1));
         } else if(x=='"'){v=(byte)(quote?178:177);quote=!quote;}
         else if(!single.TryGetValue(x.ToString(),out v) && strict)
-          throw new InvalidOperationException("Unsupported character at position "+(i+1)+".");
+          throw new InvalidOperationException(L.F("Unsupported character at position {0}.",i+1));
         if(variants!=null && (x=='\r'||x=='·'||x=='"'||x=='\''))variants.Add(bytes.Count);
         bytes.Add(v);
       }
@@ -206,7 +206,7 @@ namespace AdvanceText {
       string language,maker;
       if(!country.TryGetValue(rom.Code[3],out language))language="Unknown";
       if(!company.TryGetValue(Ansi.GetString(rom.Data,176,2),out maker))maker="Unknown";
-      return string.Join("\r\n",new[]{sep,"'","' Advance-Text Offset-file","'","' Created with Advance-Text Version: 3.2.0","'","' Created on: "+DateTime.Now.ToString("G"),"'",sep,"'","' ROM Name     : "+Ansi.GetString(rom.Data,160,12).Replace('\0',' ').Replace('\r',' ').Replace('\n',' '),"' ROM Code     : "+rom.Code,"' ROM Language : "+language,"' ROM Maker    : "+maker,"'",sep});
+      return string.Join("\r\n",new[]{sep,"'","' Advance-Text Offset-file","'","' Created with Advance-Text Version: 3.2.1","'","' Created on: "+DateTime.Now.ToString("G"),"'",sep,"'","' ROM Name     : "+Ansi.GetString(rom.Data,160,12).Replace('\0',' ').Replace('\r',' ').Replace('\n',' '),"' ROM Code     : "+rom.Code,"' ROM Language : "+language,"' ROM Maker    : "+maker,"'",sep});
     }
   }
   internal sealed class Result {

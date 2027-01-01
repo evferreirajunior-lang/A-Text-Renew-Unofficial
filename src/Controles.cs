@@ -7,10 +7,10 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Advance-Text 3.2.0")]
+[assembly: AssemblyTitle("Advance-Text 3.2.1")]
 [assembly: AssemblyProduct("Advance-Text (reconstrução independente)")]
-[assembly: AssemblyVersion("3.2.0.0")]
-[assembly: AssemblyFileVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.2.1.0")]
+[assembly: AssemblyFileVersion("3.2.1.0")]
 
 namespace AdvanceText {
   static class Art {
@@ -115,7 +115,7 @@ namespace AdvanceText {
     }
     // Cada desenho corresponde a um XPButton do programa original, nas medidas nativas.
     static readonly Dictionary<string,string> faces=new Dictionary<string,string>{
-      {"&Open ROM","open"},{"&Exit","exit"},{"&Search","search"},{"&Tools","tools"},{"&About","about"},
+      {"&Open ROM","open"},{"&Exit","exit"},{"&Search","search"},{"&About","about"},
       {"S&ave Text","save"},{"Search","go"},{"Resume","resume"},{"Write to INI","write"},{"","jp"},
       {"&Add to INI","add"},{"Add Script","script"},{"&Check","check"},{"&Close","close"}};
     string Face(){
@@ -314,7 +314,7 @@ namespace AdvanceText {
         for(int x=168;x<375;x+=6)e.Graphics.FillRectangle(Brushes.Black,x,yy,3,1);
       int y=6;
       using(var p=new Pen(Color.FromArgb(220,220,220)))e.Graphics.DrawRectangle(p,0,y,Width-1,Height-y-2);
-      if(Text.Length>0 && (Text=="Information" || Parent is ScriptDialog || Parent is ColorDialogAT)){
+      if(Text.Length>0 && (Text==L.T("Information") || Parent is ScriptDialog || Parent is ColorDialogAT)){
         using(var b=new SolidBrush(BackColor))e.Graphics.FillRectangle(b,7,0,Width-8,13);
         int end=Raster.Caption(e.Graphics,Text,9,0)+11;
         using(var p=new Pen(Color.FromArgb(220,220,220)))if(end<Width)e.Graphics.DrawLine(p,end,y,Width-1,y);
@@ -377,8 +377,8 @@ namespace AdvanceText {
         byte[] rgb=new byte[4*Width*Height];Marshal.Copy(buffer,rgb,0,rgb.Length);
         for(int i=0;i<rgb.Length;i++)rgb[i]=remap[rgb[i]];
         Marshal.Copy(rgb,0,buffer,rgb.Length);
-        int clip=Text=="Textbox-Border"?17:0;
-        if(Text.StartsWith("Downloaded:") || Text=="Loaded ROM:" || Text=="Text offset (Hex):" || (TextAlign==ContentAlignment.MiddleLeft && Parent is ClassicFrame && ((ClassicFrame)Parent).Credits))clip=3;
+        int clip=Text==L.T("Textbox-Border")?17:0;
+        if(Text.StartsWith("Downloaded:") || Text==L.T("Loaded ROM:") || Text==L.T("Text offset (Hex):") || (TextAlign==ContentAlignment.MiddleLeft && Parent is ClassicFrame && ((ClassicFrame)Parent).Credits))clip=3;
         if(Width>clip)BitBlt(dst,clip,0,Width-clip,Height,dc,clip,0,0x00CC0020);
       }finally{
         SelectObject(dc,previous);DeleteObject(bitmap);DeleteDC(dc);e.Graphics.ReleaseHdc(dst);
@@ -493,7 +493,7 @@ namespace AdvanceText {
         TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter);
     }
   }
-  class Legacy : Form {
+  partial class Legacy : Form {
     [DllImport("user32.dll")] static extern short GetKeyState(int keyCode);
     protected override void WndProc(ref Message m){
       // Tab preserva os indicadores nestes formulários, inclusive no
@@ -647,10 +647,10 @@ namespace AdvanceText {
       catch(Exception err){Msg(err.Message,"Advance-Text",MessageBoxIcon.Exclamation);}
     }
     internal void Msg(string s,string caption="Advance-Text",MessageBoxIcon icon=MessageBoxIcon.Information){
-      MessageBox.Show(this,s,caption,MessageBoxButtons.OK,icon);
+      MessageBox.Show(this,L.T(s),L.T(caption),MessageBoxButtons.OK,icon);
     }
     internal bool Ask(string s,string caption="Advance-Text"){
-      return MessageBox.Show(this,s,caption,MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
+      return MessageBox.Show(this,L.T(s),L.T(caption),MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
     }
     internal void ShowChild(Form f,Form anchor=null){
       using(f){
@@ -707,7 +707,7 @@ namespace AdvanceText {
       });
       if(export){
         m.MenuItems.Add("-");m.MenuItems.Add("Export Text",(s,e)=>Try(()=>{
-          using(var dlg=new SaveFileDialog{OverwritePrompt=false,Title="Select location to export to...",Filter="Advance-Text Export (*.txt)|*.txt",DefaultExt="txt"}){
+          using(var dlg=new SaveFileDialog{OverwritePrompt=false,Title=L.T("Select location to export to..."),Filter=L.T("Advance-Text Export")+" (*.txt)|*.txt",DefaultExt="txt"}){
             if(dlg.ShowDialog(this)!=DialogResult.OK)return;
             var form=this as MainForm;
             Rom.ExportText(form==null?null:form.ActiveRom,dlg.FileName,box.Text,

@@ -44,7 +44,7 @@ namespace AdvanceText {
     OffsetEntry SettingRow(string name){
       var rows=Unique("Settings",false).Entries.Where(r=>Same(r.Key,name)).ToArray();
       if(rows.Length!=1 || string.IsNullOrWhiteSpace(rows[0].Hex))
-        throw new InvalidOperationException("Invalid "+name+" in settings.ini.");
+        throw new InvalidOperationException(L.F("Invalid {0} in settings.ini.",name));
       return rows[0];
     }
     internal string Setting(string name){return SettingRow(name).Hex;}
@@ -122,8 +122,9 @@ namespace AdvanceText {
       int count;
       var index=new IndexSnapshot(treeIndex);
       byte[] after=index.Remove(section,key,out count);
-      string label=key==null?"section ["+section+"] with "+count+" entries":"entry "+key+" in ["+section+"]";
-      if(!confirm("Delete "+label+" from the INI file?"))return false;
+      string question=key==null?L.F("Delete section [{0}] with {1} entries from the INI file?",section,count)
+        :L.F("Delete entry {0} in [{1}] from the INI file?",key,section);
+      if(!confirm(question))return false;
       ApplyIndex(index.Bytes,after);
       return true;
     }
@@ -160,7 +161,7 @@ namespace AdvanceText {
           Rewrite(target,cfg.Bytes,cfg.ReplaceSetting("WarningShown","True"));
       }catch(Exception ex){
         if(!(ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException))throw;
-        warn("Could not read or update settings.ini. Check the settings before moving any text.\r\n"+reminder);
+        warn(L.T("Could not read or update settings.ini. Check the settings before moving any text.")+"\r\n"+L.T(reminder));
       }
     }
     internal static void CreateText(string path,byte[] content){
@@ -202,7 +203,7 @@ namespace AdvanceText {
         original=new byte[(int)input.Length];
         if(GetBlock(input,original)!=original.Length)throw Changed();
       }
-      if(!confirm("Replace the existing file?\r\n"+path))return;
+      if(!confirm(L.F("Replace the existing file?\r\n{0}",path)))return;
       using(var output=Locked(path,true)){
         if(!SameFile(target,Info(output)))throw Changed();
         Rewrite(output,original,content);

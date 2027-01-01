@@ -154,11 +154,12 @@ namespace AdvanceText {
     readonly XP check;
     CancellationTokenSource active;
     bool closing;
+    internal bool Restarted {get;private set;}
     protected override void OnFormClosing(FormClosingEventArgs e){
       if(active!=null){
         e.Cancel=true;
         closing=true;
-        status.Text="Cancelling...";
+        status.Text=L.T("Cancelling...");
         active.Cancel();
       }
       base.OnFormClosing(e);
@@ -167,8 +168,8 @@ namespace AdvanceText {
       if(active!=null)return;
       check.Enabled=false;
       bar.Value=0;bar.Style=ProgressBarStyle.Marquee;
-      status.Text="Checking GitHub...";
-      counter.Text="Installed version "+GitHubUpdates.Current.ToString(3);
+      status.Text=L.T("Checking GitHub...");
+      counter.Text=L.F("Installed version {0}",GitHubUpdates.Current.ToString(3));
       active=new CancellationTokenSource();
       var cancel=active.Token;
       try{
@@ -176,34 +177,43 @@ namespace AdvanceText {
         cancel.ThrowIfCancellationRequested();
         bar.Style=ProgressBarStyle.Blocks;
         if(asset==null){
-          status.Text="You are up to date.";
+          status.Text=L.T("You are up to date.");
           return;
         }
-        status.Text="Version "+asset.Number+" is available.";
-        counter.Text=asset.Size.ToString("N0")+" bytes";
-        if(!Ask("Download version "+asset.Number+" from GitHub?\r\nThe editor will save a ZIP file without installing it.","Live-Update"))return;
-        using(var dialog=new SaveFileDialog{FileName=asset.Name,Filter="ZIP files (*.zip)|*.zip",DefaultExt="zip",RestoreDirectory=true,OverwritePrompt=false}){
-          if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-          string target=dialog.FileName;
-          bar.Maximum=(int)asset.Size;
-          status.Text="Downloading...";
-          active.CancelAfter(TimeSpan.FromMinutes(5));
-          var progress=new Progress<int>(n=>{
-            if(active!=null && active.Token==cancel && !cancel.IsCancellationRequested){
-              bar.Value=n;
-              counter.Text=String.Format("Downloaded {0:N0} of {1:N0} bytes",n,asset.Size);
-            }
-          });
-          await Task.Run(()=>GitHubUpdates.Download(asset,target,cancel,progress),cancel);
-          bar.Value=bar.Maximum;
-          counter.Text="SHA-256 verified.";
-          status.Text="Download complete.";
-          if(!closing)Msg("Saved to "+target+"\r\n\r\nExtract into a new folder. Back up your INI files before changing versions.","Live-Update");
+        status.Text=L.F("Version {0} is available.",asset.Number);
+        counter.Text=L.F("{0:N0} bytes",asset.Size);
+        var owner=(MainForm)Owner;
+        if(owner.PendingText){
+          Msg("Save or discard your text changes before updating. No files were changed.","Live-Update",MessageBoxIcon.Warning);
+          return;
         }
+        if(!Ask(L.F("Download and install version {0} from GitHub?\r\n\r\nThe editor will restart and close the current ROM. Your ROM and INI files will stay unchanged.",asset.Number),"Live-Update"))return;
+        string target=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,".download-"+Guid.NewGuid().ToString("N")+".zip");
+        bar.Maximum=(int)asset.Size;
+        status.Text=L.T("Downloading...");
+        active.CancelAfter(TimeSpan.FromMinutes(5));
+        var progress=new Progress<int>(n=>{
+          if(active!=null && active.Token==cancel && !cancel.IsCancellationRequested){
+            bar.Value=n;
+            counter.Text=L.F("Downloaded {0:N0} of {1:N0} bytes",n,asset.Size);
+          }
+        });
+        await Task.Run(()=>GitHubUpdates.Download(asset,target,cancel,progress),cancel);
+        try{
+          cancel.ThrowIfCancellationRequested();
+          if(owner.PendingText)throw new IOException("Save your text changes before updating.");
+          bar.Value=bar.Maximum;
+          counter.Text=L.T("SHA-256 verified.");
+          status.Text=L.T("Installing and restarting...");
+          await Task.Run(()=>LiveInstall.Install(asset,target,cancel),cancel);
+          Restarted=true;
+          closing=true;
+        }finally{LiveInstall.RemoveTemporary(target);}
       }catch(Exception error){
         if(!closing){
-          status.Text="Update failed.";
-          string message=error is IOException || error is InvalidDataException?error.Message:"Could not check or download the release. Please try again later.";
+          status.Text=L.T("Update failed.");
+          string message=error is UnauthorizedAccessException?"The editor folder is not writable. Move the editor and your INI folder to a writable location.":
+            error is IOException || error is InvalidDataException?error.Message:"Could not check or install the release. Please try again later.";
           var web=error as WebException;
           if(web!=null){
             var response=web.Response as HttpWebResponse;

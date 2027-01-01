@@ -117,7 +117,7 @@ namespace AdvanceText {
       string glyph=next[0].Glyph;
       string codes=glyph=="·"?"[&H2C] or [&HAF]":glyph=="\""?"[&HB1] or [&HB2]":
                    glyph=="'"?"[&HB3] or [&HB4]":"[&HFA], [&HFB] or [&HFE]";
-      throw new InvalidOperationException("Ambiguous repeated symbol at position "+(next[0].Start+1)+". Use "+codes+" to specify the intended bytes.");
+      throw new InvalidOperationException(L.F("Ambiguous repeated symbol at position {0}. Use {1} to specify the intended bytes.",next[0].Start+1,codes));
     }
     internal static byte[] Edited(byte[] data,int start,int length,string input,bool special){
       string display;
