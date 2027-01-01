@@ -8,7 +8,7 @@ try {
     [void][IO.Directory]::CreateDirectory($env:TEMP)
     [void][IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'bin'))
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-    $common = @('/nologo','/codepage:65001','/optimize+','/platform:x86','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.VisualBasic.dll','/resource:src\tabelas.tsv,tabelas.tsv')
+    $common = @('/nologo','/codepage:65001','/optimize+','/platform:x86','/r:System.Runtime.Serialization.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.VisualBasic.dll','/resource:src\tabelas.tsv,tabelas.tsv')
     $resources = Get-ChildItem -LiteralPath .\src\arte -File | Sort-Object Name | ForEach-Object { "/resource:src\arte\$($_.Name),$($_.Name)" }
     if ($resources.Count -ne 119){throw 'Recursos incompletos'}
     $sources = (Get-ChildItem .\src\*.cs -File | Sort-Object Name).FullName

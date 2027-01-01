@@ -1,20 +1,30 @@
 # A-Text Renew Unofficial
 
-Projeto independente e não oficial baseado no Advance-Text. Versão 3.2.0 para Windows.
+Editor de textos de ROMs de Game Boy Advance para Windows. Esta versão independente parte da reconstrução do Advance-Text 3.1.1. Mantém a interface clássica e inclui correções de busca e gravação.
 
-Editor de textos de ROMs de Game Boy Advance, desenvolvido em C# com Windows Forms. A versão 3.2.0 parte da reconstrução independente da 3.1.1 e corrige falhas de busca, codificação e gravação.
+## Baixar e abrir a versão 3.2.0
 
-## O que está incluído
+1. Baixe [A-Text-Renew-Unofficial-3.2.0-win-x86.zip](https://github.com/evferreirajunior-lang/A-Text-Renew-Unofficial/releases/download/v3.2.0/A-Text-Renew-Unofficial-3.2.0-win-x86.zip).
+2. Extraia o ZIP inteiro em uma pasta nova com permissão de gravação. O pacote inclui `Advance-Text.exe` e a pasta `ini` com 17 arquivos. Mantenha os dois juntos.
+3. No Windows com .NET Framework 4.8, abra `Advance-Text.exe`. O editor é x86 e também funciona no Windows de 64 bits.
 
-Os dez arquivos C# do editor, a tabela de caracteres e o script de compilação correspondem à compilação local `DBE955C5`. O arquivo `SHA256SUMS` identifica cada um desses 12 arquivos. A referência do executável usado nos testes é `dbe955c5046a48d3986eb9d84956b040ed8b33d1c5a6bdda27f70d7ca92bba7c`. Uma recompilação pode gerar outro hash.
+Se já usa uma versão anterior, faça uma cópia de seus INIs antes de trocar de pasta. Eles podem conter os endereços dos seus textos. A distribuição não inclui ROMs.
 
-O repositório inclui os 119 recursos gráficos em `src\arte` e os 17 arquivos de configuração em `bin\ini`. Os respectivos hashes estão em `recursos-locais.sha256` e `configuracoes.sha256`. As ROMs e a bancada privada de testes ficam fora da distribuição.
+## Atualizações
+
+Em **Tools → Live-Update**, clique em **Check**. O editor consulta a [última versão estável publicada no GitHub](https://github.com/evferreirajunior-lang/A-Text-Renew-Unofficial/releases/latest). A consulta é manual. Se houver uma versão mais recente, o editor pede confirmação e permite escolher onde salvar o ZIP. Ele verifica o tamanho e o SHA-256 informados pelo GitHub. A instalação é manual. O programa não substitui arquivos existentes nem envia sua ROM ou os INIs na consulta.
+
+Para futuras publicações, use uma tag estável `vX.Y.Z`, faça a versão do executável corresponder a ela e anexe `A-Text-Renew-Unofficial-X.Y.Z-win-x86.zip` antes de publicar. O atualizador ignora rascunhos e pré-lançamentos.
+
+## Código-fonte e verificação
+
+O repositório inclui os 11 arquivos C#, a tabela de caracteres e os 119 recursos gráficos. Os manifestos `SHA256SUMS`, `recursos-locais.sha256` e `configuracoes.sha256` permitem verificar as entradas da compilação e os INIs. O executável do primeiro release tem SHA-256 `1cd2509ebb97fade3f59f9fe42cb4c188b51678e0ae6f72518c9faee30af4979`. O hash do ZIP é `b2597cf56d06524302638c6fd57e8c7148bc6456cfac317be2e83aa00ef9b80e`. Recompilações podem produzir outro hash devido aos metadados do compilador.
 
 ## Compilação no Windows
 
 1. Baixe o repositório completo e extraia o ZIP, ou clone a branch `main`. Use uma pasta separada das suas edições.
 2. Confira se o compilador do .NET Framework 4 está em `%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe`.
-3. Abra o PowerShell na raiz do projeto e execute
+3. Abra o PowerShell 7 na raiz do projeto e execute
 
    ```powershell
    .\compilar.ps1
@@ -30,4 +40,4 @@ Trabalhe com cópias de segurança da ROM e do índice INI. A identificação de
 
 Uma quebra digitada na busca encontra FA ou FE. Duas quebras podem encontrar FB ou duas quebras simples. Para exigir bytes específicos, use `[&HFA]`, `[&HFE]` e `[&HFB]`.
 
-Na validação local da compilação de referência, passaram 323 casos do motor e 85 da interface em cópias isoladas. A validação não incluiu execução do jogo em emulador.
+Na validação local da compilação de referência, passaram 347 casos do motor e 87 da interface em cópias isoladas. A validação não incluiu execução do jogo em emulador.
